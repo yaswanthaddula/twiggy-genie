@@ -21,6 +21,7 @@ backend/venv/
 .env.*.local
 backend/.env
 frontend/.env
+.neon/
 
 # Database files
 *.db
@@ -33,3 +34,4 @@ frontend/.env
 Thumbs.db
 .vscode/
 .idea/
+.neon

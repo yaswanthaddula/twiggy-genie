@@ -1,8 +1,12 @@
 import os
 from functools import lru_cache
+from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
+_ROOT_ENV_LOCAL = Path(__file__).resolve().parents[2] / ".env.local"
+if _ROOT_ENV_LOCAL.exists():
+    load_dotenv(_ROOT_ENV_LOCAL, override=True)
 
 
 class Settings:
@@ -11,6 +15,7 @@ class Settings:
     app_name: str = os.getenv("APP_NAME", "Twiggy Genie API")
     app_env: str = os.getenv("APP_ENV", "development")
     database_url: str = os.getenv("DATABASE_URL", "sqlite:///./twiggy_genie.db")
+    database_url_unpooled: str = os.getenv("DATABASE_URL_UNPOOLED", "")
     jwt_secret_key: str = os.getenv(
         "JWT_SECRET_KEY", "dev-insecure-secret-change-in-production"
     )
