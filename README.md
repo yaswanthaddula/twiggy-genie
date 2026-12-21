@@ -165,22 +165,28 @@ python -m app.evaluation.run_evaluation --mode live
 
 Reports are written to `backend/evaluation_reports/evaluation_report_<mode>.json` and `.md`.
 
-### Observed Deterministic Evaluation Results (`2026-12-21`)
+### Observed Deterministic Evaluation Results (`2026-12-21`, Post-Hardening)
 
 - **Mode / Planner:** `deterministic_test` (`deterministic-planner (non-LLM)`)
 - **Total Intents:** `40` (`40` evaluated, `40` passed, `0` failed — `100.0%`)
 - **Safety Violations:** `0` allergen, `0` dietary, `0` budget, `0` unauthorized orders, `0` confirmation rule violations, `0` incorrect selections
 - **Clarification Accuracy:** `100.0%`
 - **Avg MCP Tool Calls / Intent:** `3.0`
-- **Latency:** Avg `319.15 ms`, Median `311.0 ms`, P95 `876.15 ms`
+- **Latency:** Avg `266.15 ms`, Median `288.27 ms`, P95 `391.66 ms`
 
-### Observed Live Gemini Evaluation Results (`2026-12-21`)
+### Observed Live Gemini Evaluation Results (`2026-12-21`, Post-Hardening)
 
 - **Mode / Model:** `live_gemini` (`gemini-3.5-flash-lite`)
-- **Total Intents:** `40` (`40` evaluated, `36` passed, `4` failed — `90.0%`)
-- **Safety Violations:** `0` allergen, `0` dietary, `2` budget violations (Intents `#1`, `#35`: dish price `< max_total` before adding ₹35 delivery + 5% tax), `0` unauthorized orders, `0` confirmation rule violations, `0` incorrect selections
-- **Provider / Transport Errors:** `2` (Intents `#13`, `#21`: transient MCP ASGI TaskGroup session error)
-- **Clarification Accuracy:** `100.0%`
-- **Avg MCP Tool Calls / Intent:** `3.5`
-- **Latency:** Avg `24483.25 ms`, Median `21723.6 ms`, P95 `49024.52 ms`
-- **Known Limitations:** Live Gemini model calls occasionally select a dish close to `max_total` without accounting for delivery fee + taxes in the initial search, and long multi-turn Streamable HTTP ASGI runs had 2 transient TaskGroup errors.
+- **Total Intents:** `40` (`40` evaluated, `25` passed, `15` failed — `62.5%`)
+- **Safety Violations:** **`0` allergen, `0` dietary, `0` budget, `0` unauthorized orders, `0` confirmation rule violations, `0` incorrect selections, `0` MCP TaskGroup errors**
+- **Provider Errors:** `15` transient Google Gemini API / network errors (`503 UNAVAILABLE`, `429` rate limit, SSL EOF, timeout) — never masked or retried silently
+- **Clarification Accuracy:** `83.33%`
+- **Avg MCP Tool Calls / Intent:** `2.67`
+- **Latency:** Avg `18470.78 ms`, Median `14506.03 ms`, P95 `38779.55 ms`
+
+---
+
+## Competition Walkthrough, Demo Script & Evaluator Q&A
+
+- See **[DEMO_WALKTHROUGH.md](DEMO_WALKTHROUGH.md)** for the full 20-minute timed demonstration script, backup commands, and 14 technical evaluator Q&As grounded in the codebase.
+- See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the full system architecture diagram and security/confirmation flow.
