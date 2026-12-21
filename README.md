@@ -4,7 +4,15 @@
 
 Twiggy Genie is an AI-powered food ordering platform built for the India AI Open Round 2 challenge.
 
-> **Current Status:** Phase 4 — Official Twiggy MCP Server (`mcp 2.4.0`, Streamable HTTP at `/mcp`, Bearer JWT authentication, 8 typed tools, and single-use `OrderConfirmation` security) integrated with the Phase 3 Commerce API and official dataset (`120` restaurants, `3,000` dishes).
+> **Current Status:** Phase 7 — Production Deployed (Vercel + Render + Neon PostgreSQL + Google Gemini + Streamable HTTP MCP at `/mcp`).
+
+## Live Deployment URLs
+
+- **Frontend (Vercel):** https://twiggy-genie-ruby.vercel.app
+- **Backend API (Render):** https://twiggy-genie-q7dw.onrender.com
+- **Health Check:** https://twiggy-genie-q7dw.onrender.com/health
+- **Remote MCP Endpoint:** https://twiggy-genie-q7dw.onrender.com/mcp
+- **Database:** Neon PostgreSQL (`120` restaurants, `3,000` dishes, Alembic `0005_agent_sessions`)
 
 ---
 

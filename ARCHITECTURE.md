@@ -1,5 +1,11 @@
 # Twiggy Genie — System Architecture
 
+## Live Production Topology
+
+- **Frontend (Vercel):** `https://twiggy-genie-ruby.vercel.app` (React + Vite SPA with `frontend/vercel.json` rewrites)
+- **Backend + MCP + Genie Agent (Render):** `https://twiggy-genie-q7dw.onrender.com` (FastAPI + `stateless_http=True` Streamable HTTP `/mcp` + Gemini SSE streaming)
+- **Database (Neon PostgreSQL):** Serverless PostgreSQL (`psycopg` 3 + Alembic `0005_agent_sessions`, 120 restaurants, 3,000 dishes)
+
 ## High-Level Architecture
 
 ```text
