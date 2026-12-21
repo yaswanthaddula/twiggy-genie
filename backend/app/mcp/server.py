@@ -5,6 +5,7 @@ from typing import Callable
 from fastapi import HTTPException
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -601,5 +602,8 @@ def create_mcp_asgi_app():
     starlette_app = mcp_server.streamable_http_app(
         streamable_http_path="/mcp",
         stateless_http=True,
+        transport_security=TransportSecuritySettings(
+            enable_dns_rebinding_protection=False
+        ),
     )
     return MCPBearerAuthMiddleware(starlette_app)
