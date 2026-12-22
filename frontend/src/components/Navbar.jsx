@@ -1,8 +1,5 @@
-import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  Compass,
-  Sparkles,
-  Package,
   User,
   Menu,
   X,
@@ -12,13 +9,6 @@ import {
 } from "lucide-react";
 import brandMark from "../assets/brand-mark.svg";
 import { useApp } from "../context/AppContext";
-
-const navItems = [
-  { to: "/discover", label: "Discover", icon: Compass },
-  { to: "/genie", label: "Genie AI", icon: Sparkles },
-  { to: "/orders", label: "My Orders", icon: Package },
-  { to: "/profile", label: "My Profile", icon: User },
-];
 
 export default function Navbar() {
   const {
@@ -104,21 +94,6 @@ export default function Navbar() {
             </div>
           </Link>
         </div>
-
-        <nav className="navbar-links" aria-label="Primary navigation">
-          {navItems.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `nav-link${isActive ? " active" : ""}`
-              }
-            >
-              <Icon size={16} />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
 
         <div className="navbar-actions">
           <button
