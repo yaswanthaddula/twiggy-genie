@@ -128,7 +128,11 @@ export default function LiveCart({
   };
 
   return (
-    <section className="genie-panel" aria-label="Live cart">
+    <section
+      id="live-cart-section"
+      className="genie-panel"
+      aria-label="Live cart"
+    >
       <div className="genie-panel-header">
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <ShoppingBag size={18} color="var(--color-forest)" />

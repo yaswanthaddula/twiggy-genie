@@ -1,4 +1,4 @@
-import { NavLink, Link, useNavigate } from "react-router-dom";
+import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Compass,
   Sparkles,
@@ -8,6 +8,7 @@ import {
   X,
   LogIn,
   LogOut,
+  ShoppingCart,
 } from "lucide-react";
 import brandMark from "../assets/brand-mark.svg";
 import { useApp } from "../context/AppContext";
@@ -27,9 +28,34 @@ export default function Navbar() {
     backendHealth,
     isAuthenticated,
     user,
+    cart,
     logout,
   } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const cartItemCount = (cart?.items || []).reduce(
+    (sum, item) => sum + (Number(item.quantity) || 0),
+    0
+  );
+
+  const handleCartClick = () => {
+    closeMobileNav();
+    const scrollToCart = () => {
+      document
+        .getElementById("live-cart-section")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    if (
+      location.pathname === "/discover" ||
+      location.pathname === "/genie"
+    ) {
+      scrollToCart();
+    } else {
+      navigate("/genie");
+      setTimeout(scrollToCart, 120);
+    }
+  };
 
   const statusLabel =
     backendHealth.status === "online"
@@ -107,6 +133,50 @@ export default function Navbar() {
 
           {isAuthenticated ? (
             <>
+              <button
+                type="button"
+                onClick={handleCartClick}
+                aria-label={`Shopping cart (${cartItemCount} items)`}
+                title="View cart"
+                style={{
+                  position: "relative",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: "36px",
+                  height: "36px",
+                  borderRadius: "999px",
+                  border: "1px solid var(--color-border)",
+                  background: "var(--color-surface)",
+                  color: "var(--color-forest)",
+                  cursor: "pointer",
+                  flexShrink: 0,
+                }}
+              >
+                <ShoppingCart size={18} />
+                {cartItemCount > 0 && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: "-5px",
+                      right: "-5px",
+                      minWidth: "18px",
+                      height: "18px",
+                      padding: "0 5px",
+                      borderRadius: "999px",
+                      background: "var(--color-fresh)",
+                      color: "#FFFFFF",
+                      fontSize: "0.7rem",
+                      fontWeight: 700,
+                      lineHeight: "18px",
+                      textAlign: "center",
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+                    }}
+                  >
+                    {cartItemCount}
+                  </span>
+                )}
+              </button>
               <Link to="/profile" className="user-chip" title={user?.email}>
                 <User size={14} />
                 <span>{displayName}</span>
