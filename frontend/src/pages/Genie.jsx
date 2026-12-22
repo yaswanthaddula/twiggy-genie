@@ -192,13 +192,13 @@ export default function Genie() {
     handleSend();
   };
 
-  const handlePlaceOrder = async () => {
+  const handlePlaceOrder = async (checkoutPayload = {}) => {
     setErrorMsg("");
     setPlacingOrder(true);
     try {
-      await submitOrder();
+      const order = await submitOrder(checkoutPayload);
       setPendingPreview(null);
-      navigate("/orders");
+      navigate("/orders", { state: { orderPlaced: true, placedOrder: order } });
     } catch (err) {
       setErrorMsg(err?.message || "Failed to place order.");
     } finally {

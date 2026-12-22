@@ -16,6 +16,7 @@ from app.models.commerce import (
     OrderEvent,
     OrderItem,
     Restaurant,
+    VALID_PAYMENT_METHODS,
 )
 from app.models.user import User
 from app.schemas.commerce import (
@@ -498,6 +499,72 @@ def clear_user_cart(db: Session, *, user: User) -> Cart:
     return _get_or_create_cart(db, user.id)
 
 
+def _resolve_and_validate_checkout_details(
+    *,
+    user: User,
+    delivery_address: str | None,
+    delivery_city: str | None,
+    delivery_phone: str | None,
+    payment_method: str,
+    save_address: bool = False,
+    require_address: bool = False,
+) -> tuple[str | None, str, str | None, str]:
+    """Validate simulated payment method and resolve delivery address/city/phone."""
+    normalized_payment = (payment_method or "COD_SIMULATED").strip().upper()
+    if normalized_payment not in VALID_PAYMENT_METHODS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Invalid payment method. Choose 'COD_SIMULATED' or 'UPI_SIMULATED'."
+            ),
+        )
+
+    if delivery_address is not None:
+        resolved_address = delivery_address.strip()
+        if not resolved_address:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Delivery address cannot be empty.",
+            )
+    else:
+        resolved_address = (
+            user.profile.address.strip()
+            if user.profile and user.profile.address
+            else None
+        )
+
+    if require_address and not resolved_address:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please select or enter a delivery address before placing your order.",
+        )
+
+    resolved_city = (
+        delivery_city.strip()
+        if delivery_city is not None
+        else (user.profile.city.strip() if user.profile and user.profile.city else "")
+    )
+    resolved_phone = (
+        delivery_phone.strip() or None
+        if delivery_phone is not None
+        else (
+            user.profile.phone.strip()
+            if user.profile and user.profile.phone
+            else None
+        )
+    )
+
+    if save_address and user.profile is not None:
+        if resolved_address:
+            user.profile.address = resolved_address
+        if delivery_city is not None:
+            user.profile.city = resolved_city
+        if delivery_phone is not None:
+            user.profile.phone = resolved_phone
+
+    return resolved_address, resolved_city, resolved_phone, normalized_payment
+
+
 def create_order_from_cart(
     db: Session, *, user: User, payload: OrderCreateRequest
 ) -> Order:
@@ -550,15 +617,16 @@ def create_order_from_cart(
         user_lng=payload.user_lng,
     )
 
-    delivery_address = (
-        payload.delivery_address
-        if payload.delivery_address is not None
-        else (user.profile.address if user.profile else None)
-    )
-    delivery_city = (
-        payload.delivery_city
-        if payload.delivery_city is not None
-        else (user.profile.city if user.profile else "")
+    delivery_address, delivery_city, delivery_phone, payment_method = (
+        _resolve_and_validate_checkout_details(
+            user=user,
+            delivery_address=payload.delivery_address,
+            delivery_city=payload.delivery_city,
+            delivery_phone=payload.delivery_phone,
+            payment_method=payload.payment_method,
+            save_address=payload.save_address,
+            require_address=payload.require_address,
+        )
     )
 
     order = Order(
@@ -572,6 +640,9 @@ def create_order_from_cart(
         total=total,
         delivery_address=delivery_address,
         delivery_city=delivery_city,
+        delivery_phone=delivery_phone,
+        payment_method=payment_method,
+        payment_status="SIMULATED",
         estimated_minutes=eta_min,
     )
     order.items = order_items
@@ -761,6 +832,8 @@ def place_confirmed_order(
     confirmation_id: str,
     delivery_address: str | None = None,
     delivery_city: str | None = None,
+    delivery_phone: str | None = None,
+    payment_method: str = "COD_SIMULATED",
     user_lat: float | None = None,
     user_lng: float | None = None,
     max_budget: int | None = None,
@@ -870,15 +943,14 @@ def place_confirmed_order(
             user_lng=user_lng,
         )
 
-    resolved_address = (
-        delivery_address
-        if delivery_address is not None
-        else (user.profile.address if user.profile else None)
-    )
-    resolved_city = (
-        delivery_city
-        if delivery_city is not None
-        else (user.profile.city if user.profile else "")
+    resolved_address, resolved_city, resolved_phone, resolved_payment = (
+        _resolve_and_validate_checkout_details(
+            user=user,
+            delivery_address=delivery_address,
+            delivery_city=delivery_city,
+            delivery_phone=delivery_phone,
+            payment_method=payment_method,
+        )
     )
 
     order = Order(
@@ -892,6 +964,9 @@ def place_confirmed_order(
         total=total,
         delivery_address=resolved_address,
         delivery_city=resolved_city,
+        delivery_phone=resolved_phone,
+        payment_method=resolved_payment,
+        payment_status="SIMULATED",
         estimated_minutes=eta_min,
     )
     order.items = order_items

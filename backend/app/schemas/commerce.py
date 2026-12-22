@@ -108,6 +108,10 @@ class OrderCreateRequest(BaseModel):
 
     delivery_address: str | None = Field(default=None, max_length=500)
     delivery_city: str | None = Field(default=None, max_length=120)
+    delivery_phone: str | None = Field(default=None, max_length=30)
+    payment_method: str = Field(default="COD_SIMULATED", max_length=30)
+    save_address: bool = False
+    require_address: bool = False
     user_lat: float | None = None
     user_lng: float | None = None
     allow_over_budget: bool = False
@@ -153,6 +157,9 @@ class OrderOut(BaseModel):
     total: int
     delivery_address: str | None
     delivery_city: str
+    delivery_phone: str | None = None
+    payment_method: str = "COD_SIMULATED"
+    payment_status: str = "SIMULATED"
     estimated_minutes: int | None
     created_at: datetime
     updated_at: datetime

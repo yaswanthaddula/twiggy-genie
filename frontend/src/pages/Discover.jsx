@@ -168,12 +168,12 @@ export default function Discover() {
     }
   };
 
-  const handlePlaceOrder = async () => {
+  const handlePlaceOrder = async (checkoutPayload = {}) => {
     setCartFeedback({ type: "", text: "" });
     setPlacingOrder(true);
     try {
-      await submitOrder();
-      navigate("/orders");
+      const order = await submitOrder(checkoutPayload);
+      navigate("/orders", { state: { orderPlaced: true, placedOrder: order } });
     } catch (err) {
       setCartFeedback({
         type: "error",

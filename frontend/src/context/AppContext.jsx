@@ -170,6 +170,12 @@ export function AppProvider({ children }) {
   const submitOrder = async (payload = {}) => {
     const order = await placeOrder(payload, token);
     await refreshCart(token);
+    if (payload?.save_address) {
+      const refreshedUser = await fetchCurrentUser(token).catch(() => null);
+      if (refreshedUser) {
+        setUser(refreshedUser);
+      }
+    }
     return order;
   };
 

@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Package, Loader2, ArrowRight, XCircle } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { Package, Loader2, ArrowRight, XCircle, MapPin, CreditCard } from "lucide-react";
 import OrderTimeline from "../components/OrderTimeline";
 import { useApp } from "../context/AppContext";
 import { advanceOrder, cancelOrder, fetchOrders } from "../services/api";
 
+function formatPaymentMethod(method) {
+  return method === "UPI_SIMULATED"
+    ? "Simulated UPI"
+    : "Simulated Cash on Delivery";
+}
+
 export default function Orders() {
   const { token } = useApp();
+  const location = useLocation();
+  const orderPlaced = Boolean(location.state?.orderPlaced);
+  const placedOrder = location.state?.placedOrder || null;
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
@@ -74,6 +83,27 @@ export default function Orders() {
           Browse Restaurants
         </Link>
       </div>
+
+      {orderPlaced && (
+        <div className="alert-success" role="status" style={{ marginBottom: "16px" }}>
+          <div style={{ fontWeight: 700, fontSize: "1rem", marginBottom: "4px" }}>
+            Order placed successfully!
+          </div>
+          <div>Your simulated order has been confirmed.</div>
+          {placedOrder?.id && (
+            <div style={{ marginTop: "6px" }}>
+              <strong>Order ID:</strong> #{placedOrder.id}
+            </div>
+          )}
+          <div style={{ marginTop: "2px" }}>
+            <strong>Payment Mode:</strong>{" "}
+            {formatPaymentMethod(placedOrder?.payment_method)}
+          </div>
+          <div style={{ marginTop: "2px", fontWeight: 600 }}>
+            No real payment was collected.
+          </div>
+        </div>
+      )}
 
       {errorMsg && (
         <div className="alert-error" role="alert">
@@ -199,6 +229,36 @@ export default function Orders() {
                     >
                       Subtotal ₹{order.subtotal} + Delivery ₹
                       {order.delivery_fee} + Taxes ₹{order.taxes}
+                    </div>
+                    <div
+                      style={{
+                        marginTop: "10px",
+                        padding: "10px 12px",
+                        borderRadius: "var(--radius-sm)",
+                        background: "var(--color-surface-soft)",
+                        border: "1px solid var(--color-border)",
+                        fontSize: "0.82rem",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "flex-start", gap: "6px" }}>
+                        <MapPin size={14} color="var(--color-fresh)" style={{ marginTop: "2px", flexShrink: 0 }} />
+                        <span>
+                          <strong>Delivery Address:</strong>{" "}
+                          {order.delivery_address || "Saved profile address"}
+                          {order.delivery_city ? `, ${order.delivery_city}` : ""}
+                          {order.delivery_phone ? ` · ${order.delivery_phone}` : ""}
+                        </span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <CreditCard size={14} color="var(--color-fresh)" style={{ flexShrink: 0 }} />
+                        <span>
+                          <strong>Payment:</strong>{" "}
+                          {formatPaymentMethod(order.payment_method)} ({order.payment_status || "SIMULATED"})
+                        </span>
+                      </div>
                     </div>
                   </div>
 

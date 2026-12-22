@@ -139,7 +139,7 @@ export default function Register() {
         </div>
 
         <div style={{ fontSize: "0.82rem", opacity: 0.72 }}>
-          India AI Open Round 2 &middot; Twiggy Genie
+          Twiggy Genie &middot; Dietary-Safe AI Food Ordering
         </div>
       </div>
 

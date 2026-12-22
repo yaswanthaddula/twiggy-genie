@@ -213,6 +213,10 @@ class CartItem(Base):
     dish: Mapped[Dish] = relationship("Dish")
 
 
+VALID_PAYMENT_METHODS = ("COD_SIMULATED", "UPI_SIMULATED")
+VALID_PAYMENT_STATUSES = ("SIMULATED",)
+
+
 class Order(Base):
     """Simulated order created from a validated cart."""
 
@@ -221,6 +225,14 @@ class Order(Base):
         CheckConstraint(
             "status IN ('PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED')",
             name="ck_orders_status",
+        ),
+        CheckConstraint(
+            "payment_method IN ('COD_SIMULATED', 'UPI_SIMULATED')",
+            name="ck_orders_payment_method",
+        ),
+        CheckConstraint(
+            "payment_status IN ('SIMULATED')",
+            name="ck_orders_payment_status",
         ),
     )
 
@@ -250,6 +262,21 @@ class Order(Base):
     )
     delivery_city: Mapped[str] = mapped_column(
         String(120), default="", nullable=False
+    )
+    delivery_phone: Mapped[str | None] = mapped_column(
+        String(30), nullable=True
+    )
+    payment_method: Mapped[str] = mapped_column(
+        String(30),
+        default="COD_SIMULATED",
+        server_default="COD_SIMULATED",
+        nullable=False,
+    )
+    payment_status: Mapped[str] = mapped_column(
+        String(30),
+        default="SIMULATED",
+        server_default="SIMULATED",
+        nullable=False,
     )
     estimated_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(

@@ -478,3 +478,61 @@ def test_order_creation_ownership_lifecycle_and_cancellation(client, db_session)
     cancel_ok = client.post(f"/api/orders/{order2_id}/cancel", headers=headers_a)
     assert cancel_ok.status_code == 200
     assert cancel_ok.json()["status"] == "CANCELLED"
+
+
+def test_checkout_address_and_simulated_payment_validation(client, db_session):
+    _seed_sample_catalog(db_session)
+    headers = _make_eval_headers(client, diet="veg", budget=1000)
+
+    client.post(
+        "/api/cart/items",
+        headers=headers,
+        json={"dish_id": "D0002", "quantity": 1},
+    )
+
+    # Missing address when require_address=True is rejected
+    no_addr = client.post(
+        "/api/orders",
+        headers=headers,
+        json={"require_address": True, "payment_method": "COD_SIMULATED"},
+    )
+    assert no_addr.status_code == 400
+
+    # Invalid payment method is rejected
+    bad_payment = client.post(
+        "/api/orders",
+        headers=headers,
+        json={
+            "delivery_address": "12 Anna Salai",
+            "delivery_city": "Chennai",
+            "payment_method": "CREDIT_CARD",
+            "require_address": True,
+        },
+    )
+    assert bad_payment.status_code == 400
+
+    # Valid UPI_SIMULATED with save_address=True succeeds and updates profile
+    ok = client.post(
+        "/api/orders",
+        headers=headers,
+        json={
+            "delivery_address": "12 Anna Salai",
+            "delivery_city": "Chennai",
+            "delivery_phone": "9876543210",
+            "payment_method": "UPI_SIMULATED",
+            "save_address": True,
+            "require_address": True,
+        },
+    )
+    assert ok.status_code == 201
+    order_data = ok.json()
+    assert order_data["delivery_address"] == "12 Anna Salai"
+    assert order_data["delivery_city"] == "Chennai"
+    assert order_data["delivery_phone"] == "9876543210"
+    assert order_data["payment_method"] == "UPI_SIMULATED"
+    assert order_data["payment_status"] == "SIMULATED"
+
+    me = client.get("/api/auth/me", headers=headers).json()
+    assert me["profile"]["address"] == "12 Anna Salai"
+    assert me["profile"]["city"] == "Chennai"
+    assert me["profile"]["phone"] == "9876543210"

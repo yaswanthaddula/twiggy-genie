@@ -7,7 +7,7 @@ export default function Footer() {
           &mdash; Your food. Your preferences. Your AI.
         </div>
         <div>
-          India AI Open Round 2 &middot; Dietary-Safe AI Food Ordering
+          Dietary-Safe AI Food Ordering
         </div>
       </div>
     </footer>
