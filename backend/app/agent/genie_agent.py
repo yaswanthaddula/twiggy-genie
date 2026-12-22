@@ -1,6 +1,7 @@
 import asyncio
 from collections.abc import AsyncGenerator
 import json
+import random
 import re
 import secrets
 from typing import Any
@@ -108,8 +109,8 @@ def _build_system_instruction(
         "4. Never fabricate restaurant names, dishes, prices, or tool results.\n"
         f"5. Budget applies to the COMPLETE payable total (dish subtotal + ₹{DELIVERY_FEE_RUPEES} delivery fee + 5% taxes), "
         f"NOT just menu price. Never exceed ₹{budget} without asking the user first.\n"
-        "6. Before placing any order, always call preview_order first, show the summary, and ask for explicit approval.\n"
-        "7. Only call place_order with the confirmation_id after the user gives explicit approval.\n"
+        "6. Before placing any order, call preview_order once, then STOP calling tools, show the summary, and ask the user for explicit approval in their next message.\n"
+        "7. NEVER call place_order in the same turn as preview_order. Only call place_order after the user sends a separate explicit approval message; if place_order is blocked, stop calling tools immediately and ask the user to confirm.\n"
         f"8. For orders above ₹{HIGH_VALUE_ORDER_THRESHOLD}, ask for additional explicit approval.\n"
     )
 
@@ -221,6 +222,48 @@ def _gemini_tool_declarations() -> list[types.Tool]:
     return [types.Tool(function_declarations=declarations)]
 
 
+MAX_GEMINI_ATTEMPTS = 3
+_RETRY_AFTER_RE = re.compile(r"retry\s+(?:in|after)\s+(\d+(?:\.\d+)?)\s*s", re.IGNORECASE)
+
+
+def _is_transient_gemini_error(exc: BaseException) -> bool:
+    """Return True only for transient network/503/429/timeout Gemini errors."""
+    if isinstance(exc, (TimeoutError, asyncio.TimeoutError, ConnectionError, OSError)):
+        return True
+    msg = str(exc).lower()
+    if any(k in msg for k in ("401", "403", "api key", "unauthenticated", "permission")):
+        return False
+    return any(
+        k in msg
+        for k in (
+            "503",
+            "unavailable",
+            "429",
+            "resource_exhausted",
+            "rate",
+            "500",
+            "502",
+            "504",
+            "ssl",
+            "eof",
+            "timed out",
+            "timeout",
+            "connection",
+            "remoteprotocolerror",
+        )
+    )
+
+
+def _compute_backoff_seconds(exc: BaseException, attempt: int) -> float:
+    """Compute bounded exponential backoff with jitter, respecting retry hints."""
+    match = _RETRY_AFTER_RE.search(str(exc))
+    if match:
+        hinted = float(match.group(1))
+        return min(8.0, max(0.5, hinted))
+    base = 1.5 * (2**attempt)
+    return min(8.0, base + random.uniform(0.1, 0.6))
+
+
 async def call_gemini_model(
     *,
     model: str,
@@ -230,22 +273,32 @@ async def call_gemini_model(
     tools: list[types.Tool],
     timeout_seconds: int,
 ):
-    """Invoke Gemini generate_content asynchronously with timeout handling."""
+    """Invoke Gemini generate_content with timeout and bounded transient retries."""
     client = genai.Client(api_key=api_key)
     config = types.GenerateContentConfig(
         system_instruction=system_instruction,
         tools=tools,
         temperature=0.2,
     )
-    return await asyncio.wait_for(
-        asyncio.to_thread(
-            client.models.generate_content,
-            model=model,
-            contents=contents,
-            config=config,
-        ),
-        timeout=timeout_seconds,
-    )
+    last_exc: BaseException | None = None
+    for attempt in range(MAX_GEMINI_ATTEMPTS):
+        try:
+            return await asyncio.wait_for(
+                asyncio.to_thread(
+                    client.models.generate_content,
+                    model=model,
+                    contents=contents,
+                    config=config,
+                ),
+                timeout=timeout_seconds,
+            )
+        except BaseException as exc:
+            last_exc = exc
+            if attempt >= MAX_GEMINI_ATTEMPTS - 1 or not _is_transient_gemini_error(exc):
+                raise
+            await asyncio.sleep(_compute_backoff_seconds(exc, attempt))
+    assert last_exc is not None
+    raise last_exc
 
 
 def get_or_create_agent_session(
