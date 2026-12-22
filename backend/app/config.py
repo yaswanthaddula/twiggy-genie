@@ -36,6 +36,8 @@ class Settings:
     smtp_from_email: str = os.getenv("SMTP_FROM_EMAIL", "")
     smtp_from_name: str = os.getenv("SMTP_FROM_NAME", "Twiggy Genie")
     smtp_use_tls: bool = os.getenv("SMTP_USE_TLS", "true").lower() == "true"
+    brevo_api_key: str = os.getenv("BREVO_API_KEY", "")
+    resend_api_key: str = os.getenv("RESEND_API_KEY", "")
 
     # OTP Settings
     otp_expiry_minutes: int = int(os.getenv("OTP_EXPIRY_MINUTES", "5"))

@@ -41,3 +41,7 @@ services:
         value: Twiggy Genie
       - key: SMTP_USE_TLS
         value: "true"
+      - key: BREVO_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false

@@ -1,6 +1,7 @@
 import logging
 import smtplib
 from email.message import EmailMessage
+import httpx
 from app.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -78,6 +79,111 @@ def build_otp_email_content(
     return subject, text_body, html_body
 
 
+def _send_via_brevo(
+    *,
+    api_key: str,
+    from_email: str,
+    from_name: str,
+    to_email: str,
+    subject: str,
+    text_body: str,
+    html_body: str,
+) -> None:
+    """Send an email over HTTPS using the Brevo transactional email API."""
+    if not api_key or not from_email:
+        raise EmailDeliveryError(
+            "Brevo email delivery is not configured. Set BREVO_API_KEY and SMTP_FROM_EMAIL."
+        )
+    try:
+        response = httpx.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={"api-key": api_key, "Content-Type": "application/json"},
+            json={
+                "sender": {"name": from_name, "email": from_email},
+                "to": [{"email": to_email}],
+                "subject": subject,
+                "textContent": text_body,
+                "htmlContent": html_body,
+            },
+            timeout=10.0,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        logger.error("Brevo email delivery failed (to=%s): %s", to_email, exc)
+        raise EmailDeliveryError("Failed to deliver email via Brevo API.") from exc
+
+
+def _send_via_resend(
+    *,
+    api_key: str,
+    from_email: str,
+    from_name: str,
+    to_email: str,
+    subject: str,
+    text_body: str,
+    html_body: str,
+) -> None:
+    """Send an email over HTTPS using the Resend email API."""
+    if not api_key or not from_email:
+        raise EmailDeliveryError(
+            "Resend email delivery is not configured. Set RESEND_API_KEY and SMTP_FROM_EMAIL."
+        )
+    try:
+        response = httpx.post(
+            "https://api.resend.com/emails",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "from": f"{from_name} <{from_email}>",
+                "to": [to_email],
+                "subject": subject,
+                "text": text_body,
+                "html": html_body,
+            },
+            timeout=10.0,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        logger.error("Resend email delivery failed (to=%s): %s", to_email, exc)
+        raise EmailDeliveryError("Failed to deliver email via Resend API.") from exc
+
+
+def _try_https_fallback(
+    *,
+    settings,
+    to_email: str,
+    subject: str,
+    text_body: str,
+    html_body: str,
+) -> bool:
+    """Attempt HTTPS email delivery if Brevo or Resend is configured."""
+    if settings.brevo_api_key and settings.smtp_from_email:
+        _send_via_brevo(
+            api_key=settings.brevo_api_key,
+            from_email=settings.smtp_from_email,
+            from_name=settings.smtp_from_name,
+            to_email=to_email,
+            subject=subject,
+            text_body=text_body,
+            html_body=html_body,
+        )
+        return True
+    if settings.resend_api_key and settings.smtp_from_email:
+        _send_via_resend(
+            api_key=settings.resend_api_key,
+            from_email=settings.smtp_from_email,
+            from_name=settings.smtp_from_name,
+            to_email=to_email,
+            subject=subject,
+            text_body=text_body,
+            html_body=html_body,
+        )
+        return True
+    return False
+
+
 def send_email(
     *,
     to_email: str,
@@ -85,14 +191,46 @@ def send_email(
     text_body: str,
     html_body: str,
 ) -> None:
-    """Send an email via SMTP, or log in explicit local dev console mode."""
+    """Send an email via SMTP, HTTPS email API (Brevo/Resend), or local dev console."""
     settings = get_settings()
 
     if settings.email_transport == "console" and settings.app_env == "development":
         print(f"[DEV CONSOLE EMAIL] To={to_email} | Subject={subject}\n{text_body}")
         return
 
+    if settings.email_transport == "brevo":
+        _send_via_brevo(
+            api_key=settings.brevo_api_key,
+            from_email=settings.smtp_from_email,
+            from_name=settings.smtp_from_name,
+            to_email=to_email,
+            subject=subject,
+            text_body=text_body,
+            html_body=html_body,
+        )
+        return
+
+    if settings.email_transport == "resend":
+        _send_via_resend(
+            api_key=settings.resend_api_key,
+            from_email=settings.smtp_from_email,
+            from_name=settings.smtp_from_name,
+            to_email=to_email,
+            subject=subject,
+            text_body=text_body,
+            html_body=html_body,
+        )
+        return
+
     if not settings.smtp_host or not settings.smtp_from_email:
+        if _try_https_fallback(
+            settings=settings,
+            to_email=to_email,
+            subject=subject,
+            text_body=text_body,
+            html_body=html_body,
+        ):
+            return
         raise EmailDeliveryError(
             "Email delivery is not configured. Set SMTP_HOST, SMTP_PORT, "
             "SMTP_USERNAME, SMTP_PASSWORD, and SMTP_FROM_EMAIL."
@@ -121,4 +259,18 @@ def send_email(
             to_email,
             exc,
         )
-        raise EmailDeliveryError("Failed to deliver email via SMTP.") from exc
+        if _try_https_fallback(
+            settings=settings,
+            to_email=to_email,
+            subject=subject,
+            text_body=text_body,
+            html_body=html_body,
+        ):
+            return
+        if isinstance(exc, smtplib.SMTPAuthenticationError):
+            raise EmailDeliveryError(
+                "SMTP authentication failed. Check SMTP_USERNAME and SMTP_PASSWORD."
+            ) from exc
+        raise EmailDeliveryError(
+            "Failed to deliver email via SMTP. Outbound SMTP may be blocked by the host."
+        ) from exc

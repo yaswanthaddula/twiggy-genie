@@ -301,3 +301,53 @@ def test_email_delivery_failure_returns_503(client, db_session, monkeypatch):
         select(User).where(User.email == "failmail@example.com")
     )
     assert user is None
+
+
+def test_smtp_failure_falls_back_to_brevo_https(monkeypatch):
+    from types import SimpleNamespace
+    from app.services import email_service
+
+    fake_settings = SimpleNamespace(
+        email_transport="smtp",
+        app_env="production",
+        smtp_host="smtp.gmail.com",
+        smtp_port=587,
+        smtp_username="user@example.com",
+        smtp_password="secret",
+        smtp_from_email="user@example.com",
+        smtp_from_name="Twiggy Genie",
+        smtp_use_tls=True,
+        brevo_api_key="xkeysib-test",
+        resend_api_key="",
+    )
+    monkeypatch.setattr(email_service, "get_settings", lambda: fake_settings)
+
+    class BlockedSMTP:
+        def __init__(self, *args, **kwargs):
+            raise OSError("Network unreachable")
+
+    monkeypatch.setattr(email_service.smtplib, "SMTP", BlockedSMTP)
+
+    called = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        called["url"] = url
+        called["to"] = json["to"][0]["email"]
+        return FakeResponse()
+
+    monkeypatch.setattr(email_service.httpx, "post", fake_post)
+
+    email_service.send_email(
+        to_email="newuser@example.com",
+        subject="Verify",
+        text_body="Code 123456",
+        html_body="<p>123456</p>",
+    )
+    assert called == {
+        "url": "https://api.brevo.com/v3/smtp/email",
+        "to": "newuser@example.com",
+    }
