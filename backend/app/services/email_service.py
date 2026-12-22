@@ -1,6 +1,9 @@
+import logging
 import smtplib
 from email.message import EmailMessage
 from app.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 class EmailDeliveryError(Exception):
@@ -103,11 +106,19 @@ def send_email(
     msg.add_alternative(html_body, subtype="html")
 
     try:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as server:
-            if settings.smtp_use_tls:
+        smtp_cls = smtplib.SMTP_SSL if settings.smtp_port == 465 else smtplib.SMTP
+        with smtp_cls(settings.smtp_host, settings.smtp_port, timeout=10) as server:
+            if settings.smtp_port != 465 and settings.smtp_use_tls:
                 server.starttls()
             if settings.smtp_username and settings.smtp_password:
                 server.login(settings.smtp_username, settings.smtp_password)
             server.send_message(msg)
     except (smtplib.SMTPException, OSError) as exc:
+        logger.error(
+            "SMTP email delivery failed (host=%s, port=%s, to=%s): %s",
+            settings.smtp_host,
+            settings.smtp_port,
+            to_email,
+            exc,
+        )
         raise EmailDeliveryError("Failed to deliver email via SMTP.") from exc

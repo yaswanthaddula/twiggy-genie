@@ -3,7 +3,12 @@ from functools import lru_cache
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+_BACKEND_ENV = Path(__file__).resolve().parents[1] / ".env"
+if _BACKEND_ENV.exists():
+    load_dotenv(_BACKEND_ENV)
+else:
+    load_dotenv()
+
 _ROOT_ENV_LOCAL = Path(__file__).resolve().parents[2] / ".env.local"
 if _ROOT_ENV_LOCAL.exists():
     load_dotenv(_ROOT_ENV_LOCAL, override=True)
