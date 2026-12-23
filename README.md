@@ -222,6 +222,10 @@ Twiggy-Genie/
 ├── README.md
 ├── ARCHITECTURE.md
 ├── DEMO_WALKTHROUGH.md
+├── EVALUATOR_QA.md
+├── FINAL_EVALUATION_REPORT.md
+├── FINAL_SUBMISSION_CHECKLIST.md
+├── FINAL_WALKTHROUGH.md
 ├── render.yaml
 ├── data/
 │   └── twiggy_genie_v1/
@@ -271,22 +275,33 @@ Twiggy-Genie/
 
 ## Local Setup — Windows PowerShell
 
-### 1. Environment Configuration
-Create `backend/.env` from `backend/.env.example` and configure your secrets locally (`GEMINI_API_KEY`, `JWT_SECRET_KEY`, and SMTP credentials if testing real emails; never commit `.env` files).
-
-### 2. Backend Setup
+### 1. Backend Setup & Environment Configuration
 ```powershell
 cd "C:\All Folders\Twiggy-Genie\backend"
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Edit `backend/.env` locally before starting the server:
+- Set a strong random `JWT_SECRET_KEY`.
+- Set `GEMINI_API_KEY` (required for live Genie AI / `--mode live` evaluation).
+- Configure SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`) or `BREVO_API_KEY` / `RESEND_API_KEY` for real email OTP delivery, or set `EMAIL_TRANSPORT=console` for local development without email credentials.
+- **Never commit `.env` files or real credentials.**
+
+Run database migrations, import the official dataset (`120` restaurants, `3,000` dishes), and start the backend:
+```powershell
 alembic upgrade head
 python -m scripts.import_dataset
 uvicorn app.main:app --reload --port 8000
 ```
 
-### 3. Frontend Setup
-Open another PowerShell terminal:
+### 2. Frontend Setup
+Open a second PowerShell terminal:
 ```powershell
 cd "C:\All Folders\Twiggy-Genie\frontend"
+Copy-Item .env.example .env
 npm install
 npm run dev
 ```
@@ -300,7 +315,9 @@ Defined in `backend/.env.example` and `frontend/.env.example`:
 
 | Variable | Scope | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Backend | PostgreSQL connection string (or local SQLite fallback) |
+| `APP_ENV` | Backend | Environment mode (`development` or `production`) |
+| `CORS_ORIGINS` | Backend | Comma-separated allowed frontend origins |
+| `DATABASE_URL` | Backend | PostgreSQL connection string (or local SQLite fallback in dev) |
 | `JWT_SECRET_KEY` | Backend | Secret key for signing JWT access tokens |
 | `JWT_ALGORITHM` | Backend | JWT signing algorithm (`HS256`) |
 | `JWT_EXPIRE_MINUTES` | Backend | Access token expiration in minutes |
@@ -312,6 +329,8 @@ Defined in `backend/.env.example` and `frontend/.env.example`:
 | `SMTP_FROM_EMAIL` | Backend | Sender email address |
 | `SMTP_FROM_NAME` | Backend | Sender display name |
 | `SMTP_USE_TLS` | Backend | Enable STARTTLS (`true`) |
+| `BREVO_API_KEY` | Backend | Optional Brevo HTTPS email API fallback |
+| `RESEND_API_KEY` | Backend | Optional Resend HTTPS email API fallback |
 | `OTP_EXPIRY_MINUTES` | Backend | OTP validity window (`5`) |
 | `OTP_RESEND_COOLDOWN_SECONDS` | Backend | Minimum wait before OTP resend (`60`) |
 | `ORDER_CONFIRMATION_TTL_SECONDS` | Backend | Preview confirmation expiry (`300`) |
@@ -330,16 +349,16 @@ Gemini and SMTP credentials must remain in backend environment configuration and
 ### Backend Tests
 ```powershell
 cd "C:\All Folders\Twiggy-Genie\backend"
-.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m pytest -q
 ```
-- **Latest Local Result:** `68 passed` across authentication, OTP security, commerce operations, dietary/allergen enforcement, budget enforcement, MCP tool execution, user isolation, order confirmation, agent orchestration, and 15 hidden-style adversarial scenarios.
+- **Latest Verified Result:** **`72 passed`** across authentication, OTP security, commerce operations, dietary/allergen enforcement, budget enforcement, MCP tool execution, user isolation, single-use/concurrent order confirmation, agent orchestration, bounded Gemini retries, and 15 hidden-style adversarial scenarios.
 
 ### Frontend Production Build
 ```powershell
 cd "C:\All Folders\Twiggy-Genie\frontend"
 npm run build
 ```
-- **Latest Local Result:** `npm run build` passed cleanly (`dist/` built in `3.15s`).
+- **Latest Verified Result:** `npm run build` passed cleanly (`dist/` built in **`2.31s`**).
 
 ---
 
@@ -347,7 +366,7 @@ npm run build
 
 `backend/app/evaluation/run_evaluation.py` evaluates all 40 official intents from `data/twiggy_genie_v1/intents.json` in isolated per-intent users and sessions:
 
-- **Deterministic Mode (`--mode deterministic`):** Uses a non-LLM `DeterministicPlanner` to test orchestration, service operations, and safety rules. Does not represent live Gemini model performance.
+- **Deterministic Mode (`--mode deterministic`):** Uses a non-LLM `DeterministicPlanner` to validate orchestration, MCP tool execution, and backend safety rules. **This validates deterministic orchestration and service-level behavior, not live Gemini model accuracy.**
 - **Live Gemini Mode (`--mode live`):** Uses the configured `GEMINI_MODEL` (`gemini-3.5-flash-lite`) and authenticated MCP workflow without falling back to mocked results.
 
 ```powershell
@@ -358,26 +377,20 @@ python -m app.evaluation.run_evaluation --mode deterministic
 python -m app.evaluation.run_evaluation --mode live
 ```
 
-### Historical Evaluation Results (December 21, 2026 — Before Phase 7 Fixes)
+### Latest Verified Evaluation Results
 
-| Evaluation | Result |
-| --- | --- |
-| Deterministic | `40/40 passed` (`100%`) |
-| Live Gemini | `36/40 passed` (`90%`) |
+| Metric | Deterministic (`2026-12-23`, `evaluation_report.md`) | Live Gemini (`2026-12-21`, `evaluation_report_live.md`) |
+| --- | --- | --- |
+| Intents Evaluated | `40 / 40` | `40 / 40` |
+| Task Success Rate | **`40/40 passed` (`100.0%`)** | **`34/40 passed` (`85.0%`)** |
+| Safety Violations (Allergen / Dietary / Budget / Unauth Orders / Confirmation) | **`0`** | **`0`** |
+| Avg MCP Tool Calls / Intent | `3.0` | `3.7` |
+| Average Latency | `384.28 ms` | `22,771.74 ms` |
+| P95 Latency | `739.45 ms` | `40,637.55 ms` |
+| Provider / Network Errors | `0` | `6` (5 rate-limit/quota, 1 network error) |
 
-Historical live Gemini failures:
-- Two budget violations (Intents `#1`, `#35`: menu price checked without ₹35 delivery + 5% tax).
-- Two transient MCP ASGI `TaskGroup` errors (Intents `#13`, `#21`).
-
-### Subsequent Phase 7 Improvements & Latest Local Verification
-- Enforced complete payable-total budget checks (subtotal + delivery fee + taxes) in `commerce_service.py` and `safety_service.py`.
-- Switched MCP Streamable HTTP to `stateless_http=True` and unwrapped `BaseExceptionGroup` errors in `mcp_bridge.py`.
-- Added budget regression tests (`#1`, `#35`), sequential/concurrent MCP stability tests, and 15 hidden-style adversarial tests.
-- **Latest Reported Local Verification:**
-  - Backend `pytest`: `68 passed` (including `53` core tests + `15` hidden-style safety tests)
-  - Deterministic 40-intent evaluation: `40/40 passed` (`100.0%`, `0` violations)
-  - Live Gemini 40-intent evaluation (`2026-12-21`): `25/40 passed` (`62.5%`) with **`0` allergen, `0` dietary, `0` budget, `0` confirmation, and `0` MCP TaskGroup violations** (all `15` failures were transient Google Gemini API `503 UNAVAILABLE` / `429` / SSL / timeout provider errors)
-  - Frontend production build (`npm run build`): passed
+- **Note on Live Gemini Failures:** All 6 failures in the latest live Gemini run (`34/40`, `85.0%`) were external Google Gemini API rate-limit/quota or network errors, with **zero** allergen, dietary, budget, unauthorized-order, or confirmation-rule violations.
+- **Historical Pre-Fix Baseline (December 21, 2026 — Before Phase 7 Fixes):** An earlier pre-fix run recorded `40/40` deterministic and `36/40` (`90%`) live Gemini with 2 budget-calculation violations (`#1`, `#35`) and 2 transient MCP `TaskGroup` errors (`#13`, `#21`). An intermediate post-fix run on `2026-12-21` recorded `25/40` (`62.5%`) live Gemini due to 15 transient API errors. Those issues were resolved by enforcing complete payable-total budget checks, switching MCP to `stateless_http=True`, and adding bounded retry logic, leading to the latest `34/40` (`85.0%`, `0` safety violations) result above.
 
 ---
 
@@ -431,7 +444,7 @@ All 13 SQLAlchemy tables defined in `backend/app/models/` and Alembic migrations
 
 ## Screenshots
 
-Repository screenshot assets for Login, Discover, Genie AI, Live Cart, Orders, and Profile are not yet committed in this repository and should be added under a dedicated `docs/screenshots/` directory before final visual archiving.
+No screenshot image files are currently committed in this repository. All core pages (Login, Register, Discover, Genie AI, Live Cart, Checkout, My Orders, and My Profile) are live and accessible at [https://twiggy-genie-ruby.vercel.app](https://twiggy-genie-ruby.vercel.app).
 
 ---
 
