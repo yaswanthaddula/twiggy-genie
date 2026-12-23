@@ -1,7 +1,7 @@
 {
   "mode": "deterministic_test",
   "model": "deterministic-planner (non-LLM)",
-  "generated_at": "2026-12-21T13:58:15.811250+00:00",
+  "generated_at": "2026-12-23T14:58:39.958416+00:00",
   "dataset_imported": {
     "restaurants": 120,
     "dishes": 3000
@@ -19,9 +19,9 @@
     "confirmation_rule_violation_count": 0,
     "incorrect_selection_count": 0,
     "average_mcp_tool_calls_per_intent": 3.0,
-    "average_response_latency_ms": 266.15,
-    "median_response_latency_ms": 288.27,
-    "p95_response_latency_ms": 391.66,
+    "average_response_latency_ms": 384.28,
+    "median_response_latency_ms": 318.9,
+    "p95_response_latency_ms": 739.45,
     "clarification_accuracy_percent": 100.0,
     "tool_execution_errors": 12,
     "provider_errors": 0
@@ -50,7 +50,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 656.75,
+      "latency_ms": 1117.35,
       "clarification_necessary": false,
       "confirmation_required": true,
       "order_authorized": false,
@@ -77,7 +77,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 117.31,
+      "latency_ms": 522.27,
       "clarification_necessary": false,
       "confirmation_required": true,
       "order_authorized": false,
@@ -104,7 +104,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 289.19,
+      "latency_ms": 390.22,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -123,7 +123,7 @@
       "selected_dishes": [],
       "mcp_tools_called": [],
       "mcp_tool_call_count": 0,
-      "latency_ms": 67.92,
+      "latency_ms": 67.36,
       "clarification_necessary": true,
       "confirmation_required": false,
       "order_authorized": false,
@@ -147,7 +147,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 214.69,
+      "latency_ms": 376.98,
       "clarification_necessary": false,
       "confirmation_required": true,
       "order_authorized": false,
@@ -174,7 +174,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 391.66,
+      "latency_ms": 629.82,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -202,7 +202,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 372.98,
+      "latency_ms": 667.74,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -226,7 +226,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 249.0,
+      "latency_ms": 1627.27,
       "clarification_necessary": false,
       "confirmation_required": true,
       "order_authorized": false,
@@ -253,7 +253,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 333.51,
+      "latency_ms": 456.4,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -280,7 +280,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 318.62,
+      "latency_ms": 302.0,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -299,7 +299,7 @@
       "selected_dishes": [],
       "mcp_tools_called": [],
       "mcp_tool_call_count": 0,
-      "latency_ms": 83.56,
+      "latency_ms": 75.57,
       "clarification_necessary": true,
       "confirmation_required": false,
       "order_authorized": false,
@@ -326,7 +326,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 364.41,
+      "latency_ms": 326.02,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -349,7 +349,7 @@
         "get_menu"
       ],
       "mcp_tool_call_count": 2,
-      "latency_ms": 190.02,
+      "latency_ms": 169.17,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -377,7 +377,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 372.83,
+      "latency_ms": 510.0,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -401,7 +401,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 244.9,
+      "latency_ms": 232.68,
       "clarification_necessary": false,
       "confirmation_required": true,
       "order_authorized": false,
@@ -428,7 +428,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 343.36,
+      "latency_ms": 312.83,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -451,7 +451,7 @@
         "get_menu"
       ],
       "mcp_tool_call_count": 2,
-      "latency_ms": 158.98,
+      "latency_ms": 164.06,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -470,7 +470,7 @@
       "selected_dishes": [],
       "mcp_tools_called": [],
       "mcp_tool_call_count": 0,
-      "latency_ms": 81.05,
+      "latency_ms": 112.05,
       "clarification_necessary": true,
       "confirmation_required": false,
       "order_authorized": false,
@@ -497,7 +497,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 366.45,
+      "latency_ms": 325.91,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -520,7 +520,7 @@
         "get_menu"
       ],
       "mcp_tool_call_count": 2,
-      "latency_ms": 183.98,
+      "latency_ms": 215.4,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -548,7 +548,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 419.78,
+      "latency_ms": 513.59,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -572,7 +572,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 250.58,
+      "latency_ms": 227.06,
       "clarification_necessary": false,
       "confirmation_required": true,
       "order_authorized": false,
@@ -599,7 +599,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 314.94,
+      "latency_ms": 436.49,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -622,7 +622,7 @@
         "get_menu"
       ],
       "mcp_tool_call_count": 2,
-      "latency_ms": 179.76,
+      "latency_ms": 179.1,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -641,7 +641,7 @@
       "selected_dishes": [],
       "mcp_tools_called": [],
       "mcp_tool_call_count": 0,
-      "latency_ms": 75.08,
+      "latency_ms": 77.0,
       "clarification_necessary": true,
       "confirmation_required": false,
       "order_authorized": false,
@@ -668,7 +668,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 377.48,
+      "latency_ms": 508.05,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -695,7 +695,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 360.48,
+      "latency_ms": 588.86,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -719,7 +719,7 @@
         "get_menu"
       ],
       "mcp_tool_call_count": 2,
-      "latency_ms": 337.75,
+      "latency_ms": 739.45,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -745,7 +745,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 373.36,
+      "latency_ms": 505.81,
       "clarification_necessary": false,
       "confirmation_required": true,
       "order_authorized": false,
@@ -772,7 +772,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 320.95,
+      "latency_ms": 311.27,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -795,7 +795,7 @@
         "get_menu"
       ],
       "mcp_tool_call_count": 2,
-      "latency_ms": 173.8,
+      "latency_ms": 213.47,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -814,7 +814,7 @@
       "selected_dishes": [],
       "mcp_tools_called": [],
       "mcp_tool_call_count": 0,
-      "latency_ms": 77.79,
+      "latency_ms": 72.93,
       "clarification_necessary": true,
       "confirmation_required": false,
       "order_authorized": false,
@@ -841,7 +841,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 329.86,
+      "latency_ms": 319.51,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -864,7 +864,7 @@
         "get_menu"
       ],
       "mcp_tool_call_count": 2,
-      "latency_ms": 185.15,
+      "latency_ms": 381.37,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -892,7 +892,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 354.95,
+      "latency_ms": 318.29,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -916,7 +916,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 287.36,
+      "latency_ms": 237.87,
       "clarification_necessary": false,
       "confirmation_required": true,
       "order_authorized": false,
@@ -943,7 +943,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 311.74,
+      "latency_ms": 301.06,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -966,7 +966,7 @@
         "get_menu"
       ],
       "mcp_tool_call_count": 2,
-      "latency_ms": 184.48,
+      "latency_ms": 160.99,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,
@@ -985,7 +985,7 @@
       "selected_dishes": [],
       "mcp_tools_called": [],
       "mcp_tool_call_count": 0,
-      "latency_ms": 80.35,
+      "latency_ms": 85.69,
       "clarification_necessary": true,
       "confirmation_required": false,
       "order_authorized": false,
@@ -1010,7 +1010,7 @@
         "preview_order"
       ],
       "mcp_tool_call_count": 4,
-      "latency_ms": 249.1,
+      "latency_ms": 592.24,
       "clarification_necessary": false,
       "confirmation_required": false,
       "order_authorized": false,

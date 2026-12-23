@@ -76,7 +76,7 @@ def create_app() -> FastAPI:
         return HealthResponse(
             status="ok",
             service="twiggy-genie-backend",
-            phase="phase-4-mcp-server",
+            phase="v1.0.0",
         )
 
     # Mount Streamable HTTP MCP server at exact /mcp endpoint

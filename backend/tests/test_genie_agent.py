@@ -304,3 +304,58 @@ def test_agent_high_value_order_above_2000_requires_extra_approval_and_isolation
         headers={"Authorization": f"Bearer {token_b}"},
     )
     assert b_get.status_code == 404
+
+
+def test_gemini_bounded_retry_recovers_transient_503_and_stops_on_401(monkeypatch):
+    """Bounded retry recovers from transient 503/SSL errors and never retries 401."""
+    import asyncio
+    from unittest.mock import MagicMock
+
+    attempts = {"count": 0}
+
+    def flaky_generate_content(**_kwargs):
+        attempts["count"] += 1
+        if attempts["count"] < 3:
+            raise RuntimeError("503 UNAVAILABLE: temporary spike")
+        return _text_response("Recovered response")
+
+    fake_client = MagicMock()
+    fake_client.models.generate_content = flaky_generate_content
+    monkeypatch.setattr(genie_agent.genai, "Client", lambda api_key: fake_client)
+    monkeypatch.setattr(genie_agent, "_compute_backoff_seconds", lambda _e, _a: 0.01)
+
+    res = asyncio.run(
+        genie_agent.call_gemini_model(
+            model="gemini-3.5-flash-lite",
+            api_key="test-key",
+            contents=[],
+            system_instruction="test",
+            tools=[],
+            timeout_seconds=5,
+        )
+    )
+    assert attempts["count"] == 3
+    assert res.text == "Recovered response"
+
+    # Non-retryable 401 must fail on first attempt
+    auth_attempts = {"count": 0}
+
+    def bad_key_generate(**_kwargs):
+        auth_attempts["count"] += 1
+        raise RuntimeError("401 UNAUTHENTICATED: API key invalid")
+
+    fake_client.models.generate_content = bad_key_generate
+    import pytest
+
+    with pytest.raises(RuntimeError, match="401"):
+        asyncio.run(
+            genie_agent.call_gemini_model(
+                model="gemini-3.5-flash-lite",
+                api_key="bad-key",
+                contents=[],
+                system_instruction="test",
+                tools=[],
+                timeout_seconds=5,
+            )
+        )
+    assert auth_attempts["count"] == 1

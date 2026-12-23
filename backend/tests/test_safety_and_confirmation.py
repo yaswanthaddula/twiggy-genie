@@ -249,3 +249,56 @@ def test_missing_vs_empty_allergens_and_diet_matrix(client, db_session):
         ).status_code
         == 400
     )
+
+
+def test_multithreaded_concurrent_confirmation_creates_at_most_one_order(
+    client, db_session
+):
+    """Two threads racing with the same confirmation_id can create at most one Order."""
+    import threading
+    from sqlalchemy.orm import sessionmaker
+    from app.models.user import User
+
+    _seed_sample_catalog(db_session)
+    token = _eval_token(client, diet="nonveg")
+    headers = {"Authorization": f"Bearer {token}"}
+    client.post("/api/cart/items", headers=headers, json={"dish_id": "D0001", "quantity": 1})
+    me = client.get("/api/auth/me", headers=headers).json()
+    user = db_session.get(User, me["id"])
+    conf, _, _ = preview_order_from_cart(db_session, user=user)
+    db_session.commit()
+
+    SessionFactory = sessionmaker(
+        bind=db_session.get_bind(), autoflush=False, autocommit=False, expire_on_commit=False
+    )
+    barrier = threading.Barrier(2)
+    outcomes: list[str] = []
+    lock = threading.Lock()
+
+    def _worker():
+        s = SessionFactory()
+        try:
+            u = s.get(User, me["id"])
+            barrier.wait(timeout=5)
+            order = place_confirmed_order(s, user=u, confirmation_id=conf.id)
+            with lock:
+                outcomes.append(f"ok:{order.id}")
+        except Exception as exc:
+            with lock:
+                outcomes.append(f"err:{getattr(exc, 'detail', str(exc))}")
+        finally:
+            s.close()
+
+    t1 = threading.Thread(target=_worker)
+    t2 = threading.Thread(target=_worker)
+    t1.start()
+    t2.start()
+    t1.join(timeout=10)
+    t2.join(timeout=10)
+
+    ok_count = sum(1 for o in outcomes if o.startswith("ok:"))
+    err_count = sum(1 for o in outcomes if o.startswith("err:"))
+    assert ok_count == 1
+    assert err_count == 1
+    db_session.expire_all()
+    assert len(db_session.scalars(select(Order).where(Order.user_id == me["id"])).all()) == 1

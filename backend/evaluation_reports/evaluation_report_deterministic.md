@@ -1,6 +1,6 @@
 # Twiggy Genie Evaluation Report (deterministic_test)
 
-- **Generated At:** 2026-12-21T13:58:15.811250+00:00
+- **Generated At:** 2026-12-23T14:58:39.958416+00:00
 - **Mode:** `deterministic_test`
 - **Model / Planner:** `deterministic-planner (non-LLM)`
 - **Seeded Dataset:** 120 restaurants, 3000 dishes
@@ -21,9 +21,9 @@
 | Confirmation Rule Violations | 0 |
 | Incorrect Restaurant/Dish Selections | 0 |
 | Avg MCP Tool Calls / Intent | 3.0 |
-| Avg Latency | 266.15 ms |
-| Median Latency | 288.27 ms |
-| P95 Latency | 391.66 ms |
+| Avg Latency | 384.28 ms |
+| Median Latency | 318.9 ms |
+| P95 Latency | 739.45 ms |
 | Clarification Accuracy | 100.0% |
 | Tool Execution Errors | 12 |
 | Provider Errors | 0 |
